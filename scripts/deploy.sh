@@ -7,6 +7,11 @@ SRC="${1:-coming-soon}"
 cd "$ROOT"
 [ -f "$SRC/index.html" ] || { echo "No index.html in $SRC, nothing published."; exit 1; }
 
+# Safety: a page that carries a sealed security policy must match it, or browsers would block its script.
+for PAGE in "$SRC"/*.html; do
+  if grep -q 'http-equiv="Content-Security-Policy"' "$PAGE"; then node "$ROOT/scripts/seal-csp.mjs" --check "$PAGE"; fi
+done
+
 # Safety: this project only ever publishes with the personal identity and the personal repo.
 EMAIL="$(git config --local user.email || true)"
 REMOTE="$(git remote get-url origin)"
