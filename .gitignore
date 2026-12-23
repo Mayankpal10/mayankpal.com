@@ -1,0 +1,15 @@
+# private working notes and research: never published
+notes/
+.claude/
+
+# dependencies and build output
+node_modules/
+dist/
+.astro/
+
+# local env and OS files
+.env
+.env.*
+.DS_Store
+*.log
+.deploy-tmp/
