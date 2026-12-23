@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7Wb0dAbk8EYvI+EMlEIvcNa10fxpIQuvqm08sHP2qlw='; style-src 'sha256-UZUgLmnV/FAnWt1Dk7pj6iMM3l7vYHNTSFTqNpITFOI=' 'sha256-yat7eANXE/Jri67Rn3DpEgKqJcVN9n0vgGd7Ohc8/po='; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mayank Pal · Portfolio coming soon</title>
+<meta name="description" content="The portfolio of Mayank Pal is on its way. Check back soon.">
+<meta name="theme-color" content="#0b1238">
+<link rel="canonical" href="https://mayankpal.com/">
+<meta property="og:title" content="Mayank Pal · Portfolio coming soon">
+<meta property="og:description" content="The portfolio of Mayank Pal is on its way. Check back soon.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mayankpal.com/">
+<meta property="og:site_name" content="Mayank Pal">
+<meta property="og:image" content="https://mayankpal.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pixel art of a snowy night with a small cabin and a decorated tree, under the words Mayank Pal, portfolio coming soon.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","name":"Mayank Pal","url":"https://mayankpal.com/"},
+{"@type":"Person","name":"Mayank Pal","url":"https://mayankpal.com/"}]}
+</script>
+<style>
+html { background-color: #0b1238; }
+body { margin: 0; overflow: hidden; }
+.scene {
+  position: relative; z-index: 1; overflow: hidden;
+  height: 100vh; height: 100dvh;
+}
+/* iOS Safari tints its bottom toolbar from this strip; the scene covers it. */
+.ground-strip {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 0;
+  height: 12px; background-color: #4a68ab;
+}
+canvas { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+#view { position: absolute; left: 0; bottom: 0; }
+/* The padding is only read by the script, to keep buttons on the pixel grid inside safe areas. */
+.controls {
+  position: absolute; left: 0; bottom: 0; display: flex; box-sizing: content-box;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+}
+.controls[hidden], .controls button[hidden] { display: none; }
+.controls button {
+  display: block; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: none; cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.controls button:focus { outline: none; }
+.controls button:focus-visible {
+  outline: var(--px, 3px) solid #eef4ff; outline-offset: calc(var(--px, 3px) * -1);
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.plain {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background-color: #0b1238; color: #eef4ff; text-align: center;
+  font: 700 16px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em;
+}
+.plain b { font-size: 40px; line-height: 1.1; }
+.plain[hidden] { display: none; }
+</style>
+<noscript><style>.plain[hidden] { display: flex; }</style></noscript>
+</head>
+<body>
+<main class="scene" id="scene">
+  <h1 class="sr-only">Mayank Pal</h1>
+  <p class="sr-only">Portfolio coming soon.</p>
+  <canvas id="view" role="img" aria-label="Pixel art of a snowy night: a small cabin with glowing windows beside a decorated tree, with pine forest, mountains and a moon behind."></canvas>
+  <div class="controls" id="controls" hidden>
+    <button type="button" id="sound" aria-label="Play music"><canvas aria-hidden="true"></canvas></button>
+    <button type="button" id="motion" aria-label="Pause animation"><canvas aria-hidden="true"></canvas></button>
+  </div>
+  <!-- Shown only when scripts are off or the scene fails to start. -->
+  <div class="plain" id="plain" aria-hidden="true" hidden><b>MAYANK PAL</b><span>PORTFOLIO COMING SOON</span></div>
+</main>
+<div class="ground-strip"></div>
+
+<script>
+/* CozyTune: an original 16-bar chiptune loop, synthesised live with Web Audio.
+   No audio files, no libraries, no network.
+   Call CozyTune.start() from a click or key press. Also: stop(),
+   isPlaying(), setVolume(0..1). */
+(function () {
+  'use strict';
+
+  // ---- Score: "note eighths" pairs, one string per bar, R = rest ----
+  var EIGHTH = 30 / 84; // seconds per eighth note at 84 BPM
+  var LEAD = [
+    'A4 2 C5 2 E5 2 D5 1 C5 1', // 1 F
+    'D5 3 B4 1 G4 4', // 2 G
+    'G4 2 B4 2 D5 2 C5 1 B4 1', // 3 Em
+    'C5 3 A4 1 E4 4', // 4 Am
+    'F4 2 A4 2 C5 2 B4 1 A4 1', // 5 Dm
+    'B4 3 D5 1 G5 2 F5 2', // 6 G
+    'E5 4 D5 2 C5 2', // 7 C
+    'C5 4 R 2 E5 1 G5 1', // 8 C
+    'A5 3 G5 1 E5 4', // 9 Am
+    'F5 3 E5 1 C5 4', // 10 F
+    'E5 2 D5 2 C5 2 D5 1 E5 1', // 11 C
+    'D5 6 R 1 G4 1', // 12 G
+    'A4 2 C5 2 E5 2 D5 1 C5 1', // 13 F
+    'D5 3 B4 1 G4 2 B4 1 D5 1', // 14 G
+    'E5 3 G5 1 E5 2 D5 2', // 15 C
+    'C5 8' // 16 C
+  ];
+  var BASS = [
+    'F2 4 C3 4', 'G2 4 D3 4', 'E2 4 B2 4', 'A2 4 E3 4',
+    'D3 4 A2 4', 'G2 4 D3 4', 'C3 4 G2 4', 'C3 8',
+    'A2 4 E3 4', 'F2 4 C3 4', 'C3 4 G2 4', 'G2 4 D3 4',
+    'F2 4 C3 4', 'G2 4 D3 4', 'C3 4 G2 4', 'C3 8'
+  ];
+  var CHORDS = 'F G Em Am Dm G C C Am F C G F G C C'.split(' ');
+  var ARPS = {
+    F: 'F3 1 A3 1 C4 1 A3 1', G: 'G3 1 B3 1 D4 1 B3 1', Em: 'E3 1 G3 1 B3 1 G3 1',
+    Am: 'A3 1 C4 1 E4 1 C4 1', Dm: 'D3 1 F3 1 A3 1 F3 1', C: 'C4 1 E4 1 G4 1 E4 1'
+  };
+  var SCORE = {
+    lead: LEAD, bass: BASS,
+    arp: CHORDS.map(function (c, i) { // bars 8 and 16: once, then rest
+      return ARPS[c] + ' ' + (i % 8 === 7 ? 'R 4' : ARPS[c]);
+    }),
+    tick: CHORDS.map(function () { // off-beats; X (in beats 2 and 4) is stronger
+      return 'R 1 x 1 R 1 X 1 R 1 x 1 R 1 X 1';
+    })
+  };
+
+  // ---- Sound: MASTER sets the overall loudness ----
+  var MASTER = 0.15;
+  var VOICES = {
+    lead: { duty: 0.25, level: 0.6, decay: 0.18, sustain: 0.7, release: 0.09 },
+    arp: { duty: 0.125, level: 0.2, decay: 0.2, sustain: 0.5, release: 0.08 },
+    bass: { duty: 0, level: 0.6, decay: 0.3, sustain: 0.8, release: 0.08 },
+    tick: { level: 1 }
+  };
+  var ATTACK = 0.008, FADE_IN = 1.5, FADE_OUT = 0.4, AHEAD = 0.15, TIMER_MS = 25;
+
+  // steps[n] = every note that begins on eighth n of the loop
+  var steps = [];
+  for (var n = 0; n < LEAD.length * 8; n++) steps.push([]);
+  Object.keys(SCORE).forEach(function (voice) {
+    SCORE[voice].forEach(function (text, bar) {
+      var at = bar * 8, p = text.split(' ');
+      for (var i = 0; i < p.length; at += +p[i + 1], i += 2) {
+        if (p[i] !== 'R') steps[at].push({ voice: voice, note: p[i], len: +p[i + 1] });
+      }
+    });
+  });
+
+  function frequency(note) { // equal temperament, A4 = 440 Hz
+    var semis = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[note[0]];
+    return 440 * Math.pow(2, semis / 12 + (+note[1] - 4));
+  }
+
+  function pulseWave(ac, duty) { // Fourier series of a pulse
+    var N = 40, re = new Float32Array(N), im = new Float32Array(N);
+    for (var k = 1; k < N; k++) {
+      re[k] = 2 * Math.sin(2 * Math.PI * k * duty) / (Math.PI * k);
+      im[k] = 2 * (1 - Math.cos(2 * Math.PI * k * duty)) / (Math.PI * k);
+    }
+    return ac.createPeriodicWave(re, im);
+  }
+
+  function noiseBuffer(ac) { // fixed seed, so every tick is identical
+    var buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * 0.1), ac.sampleRate);
+    var d = buf.getChannelData(0), seed = 1;
+    for (var i = 0; i < d.length; i++) {
+      seed = (seed * 16807) % 2147483647;
+      d[i] = seed / 1073741823.5 - 1;
+    }
+    return buf;
+  }
+
+  function makeGain(ac, v) {
+    var g = ac.createGain();
+    g.gain.value = v;
+    return g;
+  }
+
+  // voices -> master -> low-pass -> (dry + echo) -> fade -> out
+  function buildGraph(ac, out) {
+    function gain(v) { return makeGain(ac, v); }
+    var master = gain(MASTER), soft = ac.createBiquadFilter(), hiss = ac.createBiquadFilter();
+    var echo = ac.createDelay(1), feedback = gain(0.22), wet = gain(0.18), fade = gain(0);
+    var g = { ac: ac, fade: fade, bus: {}, wave: {}, noise: noiseBuffer(ac) };
+    soft.type = 'lowpass'; soft.frequency.value = 3200; soft.Q.value = -3; // dB: no resonance
+    hiss.type = 'highpass'; hiss.frequency.value = 7000;
+    echo.delayTime.value = EIGHTH * 1.5; // dotted eighth
+    Object.keys(VOICES).forEach(function (name) {
+      g.bus[name] = gain(VOICES[name].level);
+      g.bus[name].connect(name === 'tick' ? hiss : master);
+      if (VOICES[name].duty) g.wave[name] = pulseWave(ac, VOICES[name].duty);
+    });
+    hiss.connect(master); master.connect(soft);
+    soft.connect(fade); soft.connect(echo);
+    echo.connect(feedback); feedback.connect(echo);
+    echo.connect(wet); wet.connect(fade); fade.connect(out);
+    g.close = function () {
+      [hiss, master, soft, echo, feedback, wet, fade].forEach(function (x) { x.disconnect(); });
+    };
+    return g;
+  }
+
+  function playTone(g, voice, note, len, t, end) {
+    var v = VOICES[voice], osc = g.ac.createOscillator(), env = makeGain(g.ac, 0), a = env.gain;
+    var off = end + v.release, lfo, depth;
+    if (g.wave[voice]) osc.setPeriodicWave(g.wave[voice]); else osc.type = 'triangle';
+    osc.frequency.value = frequency(note);
+    a.setValueAtTime(0, t);
+    a.linearRampToValueAtTime(1, t + ATTACK);
+    a.linearRampToValueAtTime(v.sustain, Math.min(t + ATTACK + v.decay, end));
+    a.setValueAtTime(v.sustain, end);
+    a.linearRampToValueAtTime(0, off);
+    osc.connect(env); env.connect(g.bus[voice]);
+    if (voice === 'lead' && len >= 3) { // late, gentle vibrato
+      lfo = g.ac.createOscillator(); depth = makeGain(g.ac, 0);
+      lfo.frequency.value = 5;
+      depth.gain.setValueAtTime(0, t + 0.25);
+      depth.gain.linearRampToValueAtTime(6, t + 0.7); // cents
+      lfo.connect(depth); depth.connect(osc.detune);
+      lfo.start(t); lfo.stop(off + 0.02);
+    }
+    osc.start(t); osc.stop(off + 0.02);
+    osc.onended = function () { env.disconnect(); };
+  }
+
+  function playTick(g, strong, t) {
+    var src = g.ac.createBufferSource(), env = makeGain(g.ac, 0), a = env.gain;
+    var peak = strong ? 1 : 0.7;
+    src.buffer = g.noise;
+    a.setValueAtTime(0, t);
+    a.linearRampToValueAtTime(peak, t + ATTACK);
+    a.exponentialRampToValueAtTime(peak * 0.02, t + ATTACK + 0.035);
+    a.linearRampToValueAtTime(0, t + ATTACK + 0.045);
+    src.connect(env); env.connect(g.bus.tick);
+    src.start(t); src.stop(t + 0.06);
+    src.onended = function () { env.disconnect(); };
+  }
+
+  // Schedule everything that begins on one eighth. `step` counts up for ever.
+  function scheduleStep(g, step, t) {
+    var now = g.ac.currentTime;
+    steps[step % steps.length].forEach(function (e) {
+      var end = t + e.len * EIGHTH, from = Math.max(t, now);
+      if (end - from < 0.05) return; // the page stalled and this note has passed
+      if (e.voice !== 'tick') playTone(g, e.voice, e.note, e.len, from, end);
+      else if (from === t) playTick(g, e.note === 'X', t);
+    });
+  }
+
+  // ---- Live playback ----
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ac = null, volume = null, level = 1, session = null;
+
+  function resume() {
+    var p = ac.resume();
+    if (p) p.catch(function () {});
+  }
+
+  function start() {
+    if (session || !AC) return;
+    // iPhone: behave like a music app, so the ring/silent switch does not mute the tune.
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
+    if (!ac) {
+      ac = new AC(); volume = makeGain(ac, level); volume.connect(ac.destination);
+    }
+    resume();
+    var s = session = { g: buildGraph(ac, volume), t0: ac.currentTime + 0.1, step: 0 };
+    s.g.fade.gain.setValueAtTime(0, s.t0);
+    s.g.fade.gain.linearRampToValueAtTime(1, s.t0 + FADE_IN);
+    function pump() { // times come from t0, so errors never add up
+      for (var t; (t = s.t0 + s.step * EIGHTH) < ac.currentTime + AHEAD; s.step++) {
+        scheduleStep(s.g, s.step, t);
+      }
+    }
+    pump();
+    s.timer = setInterval(pump, TIMER_MS);
+  }
+
+  function stop() {
+    if (!session) return;
+    var s = session, now = ac.currentTime, a = s.g.fade.gain;
+    session = null;
+    a.cancelScheduledValues(now);
+    a.setValueAtTime(Math.min(1, Math.max(0, (now - s.t0) / FADE_IN)), now);
+    a.linearRampToValueAtTime(0, now + FADE_OUT);
+    setTimeout(function () {
+      clearInterval(s.timer);
+      s.g.close(); // drops any notes still queued
+      if (!session) ac.suspend();
+    }, FADE_OUT * 1000 + 100);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!ac) return;
+    if (document.hidden) ac.suspend();
+    else if (session) resume();
+  });
+
+  window.CozyTune = {
+    start: start,
+    stop: stop,
+    isPlaying: function () { return !!session; },
+    setVolume: function (v) {
+      level = Math.min(1, Math.max(0, +v || 0));
+      if (volume) volume.gain.setTargetAtTime(level, ac.currentTime, 0.05);
+    }
+  };
+})();
+
+const Music = window.CozyTune || { start(){}, stop(){}, isPlaying(){ return false } };
+
+/* ---------- Palette: 18 colours. Only GOLD, AMBER, RED and GLOW are warm. ---------- */
+const SKY = ['#0b1238', '#101b4b', '#17275f', '#203674', '#2c478a'];
+const SNOW_D = '#4a68ab', SNOW_M = '#7391d0', SNOW_L = '#a8c0ee', WHITE = '#eef4ff';
+const WOOD_D = '#1b1c48', WOOD_L = '#30336e';
+const LEAF_D = '#0f3a4a', LEAF_M = '#1a5a5e', LEAF_L = '#2f8577';
+const GOLD = '#ffd47a', AMBER = '#f2953d', RED = '#e5533d', GLOW = '#f0d6b4';
+
+/* ---------- Small helpers ---------- */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const R = Math.round, F = Math.floor;
+
+function rng(seed) {
+  return () => {
+    seed = seed + 0x6D2B79F5 | 0;
+    let n = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    n = n + Math.imul(n ^ n >>> 7, 61 | n) ^ n;
+    return ((n ^ n >>> 14) >>> 0) / 4294967296;
+  };
+}
+/* Stable pseudo-random number for a pair of integers. */
+function hash(a, b) {
+  let n = Math.imul(a + 1, 374761393) + Math.imul(b + 1, 668265263) | 0;
+  n = Math.imul(n ^ n >>> 13, 1274126177);
+  return ((n ^ n >>> 16) >>> 0) / 4294967296;
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/* Ordered dithering: true on a share v (0..1) of the pixels. */
+const dither = (x, y, v) => v * 16 > BAYER[(y & 3) * 4 + (x & 3)] + .5;
+
+/* ---------- Static layers are painted into a pixel buffer, once per resize ---------- */
+const rgba = {};
+function packed(hex) {
+  return rgba[hex] || (rgba[hex] =
+    (255 << 24 | parseInt(hex.slice(5, 7), 16) << 16 | parseInt(hex.slice(3, 5), 16) << 8 | parseInt(hex.slice(1, 3), 16)) >>> 0);
+}
+let W = 1, H = 1, buf = null;
+function dot(x, y, c) {
+  if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = packed(c);
+}
+function box(x, y, w, h, c) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j, c);
+}
+function layer(paint) {
+  const image = new ImageData(W, H);
+  buf = new Uint32Array(image.data.buffer);
+  paint();
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  cv.getContext('2d').putImageData(image, 0, 0);
+  return cv;
+}
+
+/* ---------- Type ---------- */
+/* Wordmark letters are built to size from one set of rules: a stem of t, bars of t-1,
+   45-degree cuts, and a 2:1 diagonal in the N. bar(x, y, w, h) fills whole pixels. */
+const SIZES = [[20, 6, 25, 3], [18, 6, 23, 3], [17, 5, 22, 3], [15, 5, 19, 3], [15, 5, 19, 2], [14, 4, 18, 2], [12, 4, 16, 3], [12, 4, 16, 2]];
+function letter(ch, w, t, h, bar) {
+  const gap = w - 2 * t, b = t - 1;
+  if (ch === 'M') {
+    bar(0, 0, t, h); bar(w - t, 0, t, h);
+    for (let i = 0; i < Math.ceil(gap / 2); i++) { bar(t + i, i + 1, 1, t + 1); bar(w - t - 1 - i, i + 1, 1, t + 1); }
+  } else if (ch === 'N') {
+    bar(0, 0, t, h); bar(w - t, 0, t, h);
+    const y0 = F((h - 2 * (gap - 1) - t - 2) / 2);
+    for (let i = 0; i < gap; i++) bar(t + i, y0 + 2 * i, 1, t + 2);
+  } else if (ch === 'A') {
+    const cross = R(h * .56);
+    for (let y = 0; y < h; y++) {
+      const cut = Math.max(0, b - y), inner = t + Math.max(0, 2 - (y - b));
+      if (y < b || (y >= cross && y < cross + b)) bar(cut, y, w - 2 * cut, 1);
+      else { bar(cut, y, inner - cut, 1); bar(w - inner, y, inner - cut, 1); }
+    }
+  } else if (ch === 'Y') {
+    const reach = (w - t) / 2, turn = R(h * .52) - reach;
+    for (let y = 0; y < h; y++) {
+      const o = clamp(y - turn, 0, reach);
+      bar(o, y, t, 1); bar(w - t - o, y, t, 1);
+      if (o > 0 && o < reach) { bar(o, y, t + 1, 1); bar(w - t - 1 - o, y, t + 1, 1); }
+    }
+  } else if (ch === 'K') {
+    bar(0, 0, t, h);
+    const far = F((h - 1) / 2);
+    for (let y = 0; y < h; y++) {
+      const d = F(Math.abs(y - (h - 1) / 2));
+      bar(w - t - 1 - far + d, y, t + 1, 1);
+    }
+  } else if (ch === 'P') {
+    const bowl = R(h * .62);
+    bar(0, 0, t, h);
+    bar(t, 0, gap, b); bar(t, bowl - b, gap, b);
+    for (let y = 0; y < bowl; y++) bar(w - t, y, t - Math.max(0, 2 - y, 3 - bowl + y), 1);
+  } else if (ch === 'L') {
+    bar(0, 0, t, h); bar(0, h - b, w - 2, b);
+  }
+}
+const letterWidth = (ch, w) => ch === ' ' ? R(w * .5) : ch === 'L' ? w - 2 : w;
+const wordWidth = (s, z) => [...s].reduce((n, ch) => n + letterWidth(ch, z[0]) + z[3], -z[3]);
+function word(s, x, y, z, c) {
+  for (const ch of s) {
+    letter(ch, z[0], z[1], z[2], (a, b, w, h) => box(x + a, y + b, w, h, c));
+    x += letterWidth(ch, z[0]) + z[3];
+  }
+}
+
+/* Small caps for the second line: 5x7, one string per row. */
+const FONT = {
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  I: ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'],
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
+  N: ['#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'],
+  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+  ' ': ['...', '', '', '', '', '', '']
+};
+const smallWidth = (s, gap) => [...s].reduce((n, ch) => n + FONT[ch][0].length + gap, -gap);
+function small(s, x, y, gap, c) {
+  for (const ch of s) {
+    FONT[ch].forEach((row, j) => [...row].forEach((p, i) => p === '#' && dot(x + i, y + j, c)));
+    x += FONT[ch][0].length + gap;
+  }
+}
+
+/* ---------- Scenery ---------- */
+function paintSky(L) {
+  const { moon, horizon } = L;
+  for (let y = 0; y < Math.min(H, horizon + 12); y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot(x - moon.x, y - moon.y) / moon.r;
+    /* Height and moonlight share one value, so the halo is cut from the same bands. */
+    const below = clamp(1 - (y - moon.y) / (moon.r * 3.4), 0, 1);
+    const v = clamp(3.7 * Math.pow(y / horizon, 1.15) + Math.max(0, 1.5 * below * (1 - d / 4.4)), 0, 4);
+    const i = F(v), share = clamp((v - i - .3) / .4, 0, 1);
+    dot(x, y, SKY[dither(x, y, share) ? Math.min(4, i + 1) : i]);
+  }
+}
+function paintMoon({ x: mx, y: my, r }) {
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    if (x * x + y * y > r * r + r * .6) continue;
+    const far = Math.hypot(x + r * .3, y + r * .3);
+    dot(mx + x, my + y, far > r * 1.02 ? SNOW_L : WHITE);
+  }
+  /* Three quiet craters, placed relative to the radius. */
+  for (const [a, b, s] of [[-.4, -.2, 3], [.25, .3, 2], [.15, -.5, 2]]) box(R(mx + a * r), R(my + b * r), s, s, SNOW_L);
+}
+function paintMountains(L) {
+  const rand = rng(11), peaks = [];
+  for (let x = -10; x < W + 40; x += 24 + rand() * 22) peaks.push([R(x), R(L.peak * (.55 + rand() * .45)), rand()]);
+  for (let x = 0; x < W; x++) {
+    let top = 0, p = peaks[0];
+    for (const q of peaks) {
+      const h = q[1] - F(Math.abs(x - q[0]) * .75);
+      if (h > top) { top = h; p = q; }
+    }
+    const lit = L.moon.x < p[0] ? x <= p[0] : x >= p[0];
+    /* The snow line steps down in small teeth. */
+    const snow = p[1] - 9 - [0, 2, 3, 1][(x + p[0]) & 3];
+    for (let h = 0; h <= top; h++) {
+      const y = L.horizon - h;
+      dot(x, y, h > snow ? (lit ? SNOW_M : SNOW_D) : lit ? SNOW_D : SKY[4]);
+    }
+    for (let y = L.horizon; y < L.horizon + 12; y++) dot(x, y, SKY[4]);
+  }
+  /* Mist gathers where the mountains meet the forest. */
+  for (let y = L.horizon - 22; y < L.horizon; y++) for (let x = 0; x < W; x++)
+    if (buf[y * W + x] !== packed(SKY[4]) && dither(x, y, (y - L.horizon + 22) / 22)) dot(x, y, SKY[4]);
+}
+function pine(cx, base, h, body) {
+  const step = 6;
+  for (let j = 0; j < h; j++) {
+    const half = F(j / step) + F((j % step) * .55) + (j > 2 ? 1 : 0) * (j % step > 0 ? 1 : 0);
+    box(cx - half, base - h + j, half * 2 + 1, 1, body);
+  }
+  box(cx, base - 1, 1, 3, body);
+}
+function paintForest(L) {
+  const rand = rng(5);
+  /* Mid forest: an even, hazy band of tree tops. */
+  for (let x = -4; x < W + 6; x += 5 + F(rand() * 4)) pine(x, L.horizon + 4, 20 + F(rand() * 13), SKY[3]);
+  box(0, L.horizon, W, 14, SKY[3]);
+  /* Near forest: dark, taller, thinning out behind the cabin so its outline stays clean. */
+  for (let x = -3; x < W + 8; x += 7 + F(rand() * 5)) {
+    const away = Math.abs(x - L.group) / L.groupW;
+    const h = R((away < .62 ? 10 : 14 + Math.min(9, (away - .62) * 10)) + rand() * 9);
+    pine(x, L.horizon + 7, h, SKY[1]);
+  }
+  box(0, L.horizon + 5, W, 9, SKY[1]);
+}
+function paintGround(L) {
+  for (let x = 0; x < W; x++) {
+    const field = L.field(x), rise = L.rise(x), bank = L.bank(x);
+    for (let y = Math.min(field, rise); y < H; y++) {
+      let c;
+      if (y >= bank) c = y === bank ? SNOW_M : SNOW_D;
+      else if (y >= rise) {
+        const d = y - rise;
+        c = d < 1 ? WHITE : dither(x, y, 1 - (d - 3) / 9) ? SNOW_L : SNOW_M;
+      } else c = y === field ? SNOW_M : dither(x, y, (y - field) / 12) ? SKY[4] : SNOW_D;
+      dot(x, y, c);
+    }
+  }
+}
+/* Warm light on snow, thinning outwards. */
+function pool(L, cx, cy, rx, ry, strength) {
+  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+    const d = Math.hypot(x / rx, y / ry), px = cx + x, py = cy + y;
+    if (d < 1 && py > L.rise(px) && py < L.bank(px) && dither(px, py, strength * (1 - d))) dot(px, py, GLOW);
+  }
+}
+
+const CABIN_W = 54;
+/* Gable end on the left, long snowy roof running right. x is the left edge, y the ground row. */
+function paintCabin(x, y) {
+  const wall = 16, apex = 13, eave = y - wall;
+  /* Walls: logs three pixels high. */
+  for (let j = 1; j <= wall; j++) {
+    box(x + 2, y - j, 23, 1, j % 3 ? WOOD_L : WOOD_D);
+    box(x + 25, y - j, 26, 1, j % 3 === 1 ? WOOD_L : WOOD_D);
+  }
+  for (let j = 0; j < 12; j++) { const half = 11 - j; box(x + apex - half, eave - 1 - j, half * 2 + 1, 1, (j + wall + 1) % 3 ? WOOD_L : WOOD_D); }
+  box(x + 25, y - wall, 1, wall, WOOD_D);
+  /* Chimney stands behind the roof snow. */
+  box(x + 33, eave - 21, 6, 13, WOOD_D);
+  box(x + 33, eave - 21, 3, 13, WOOD_L);
+  box(x + 32, eave - 23, 8, 2, WHITE);
+  /* Side roof: a parallelogram of snow, lit at the ridge, shaded at the eave. */
+  for (let j = 0; j < 14; j++) {
+    const c = j < 2 ? WHITE : j < 10 ? SNOW_L : SNOW_M;
+    box(x + apex + j, eave - 13 + j, 27, 1, c);
+    if (j >= 8 && j < 12) for (let i = 0; i < 27; i++) if (dither(x + apex + j + i, eave - 13 + j, (j - 7) / 5)) dot(x + apex + j + i, eave - 13 + j, SNOW_M);
+  }
+  box(x + 26, eave + 1, 27, 1, SNOW_D);
+  for (const [i, n] of [[28, 1], [31, 2], [36, 1], [41, 2], [42, 1], [47, 1], [50, 2]]) box(x + i, eave + 1, 1, n, SNOW_L);
+  /* Gable edges carry a thick line of snow. */
+  for (let j = 0; j < 14; j++) {
+    box(x + apex - j - 1, eave - 14 + j, 3, 2, WHITE); box(x + apex + j - 1, eave - 14 + j, 3, 2, WHITE);
+    box(x + apex - j, eave - 12 + j, 2, 1, SNOW_M); box(x + apex + j - 1, eave - 12 + j, 2, 1, SNOW_M);
+  }
+  box(x + apex - 1, eave - 15, 3, 1, WHITE);
+  /* Attic window, door and two side windows. */
+  box(x + apex - 2, eave - 6, 5, 5, WOOD_D); box(x + apex - 1, eave - 5, 3, 3, GOLD);
+  box(x + 9, y - 12, 9, 12, WOOD_D); box(x + 10, y - 11, 7, 11, SKY[4]);
+  box(x + 11, y - 10, 5, 4, GOLD); box(x + 13, y - 10, 1, 4, WOOD_D);
+  box(x + 15, y - 4, 1, 1, GOLD);
+  for (const wx of [29, 40]) {
+    box(x + wx - 1, y - 12, 9, 9, WOOD_L);
+    box(x + wx, y - 11, 7, 7, GOLD);
+    box(x + wx, y - 11, 7, 1, AMBER);
+    box(x + wx + 3, y - 11, 1, 7, WOOD_D); box(x + wx, y - 8, 7, 1, WOOD_D);
+    box(x + wx - 1, y - 4, 9, 1, WHITE);
+  }
+  /* Snow drifted against the walls. */
+  box(x, y - 1, 9, 1, WHITE); box(x + 1, y - 2, 4, 1, WHITE);
+  box(x + 18, y - 1, 34, 1, WHITE); box(x + 22, y - 2, 5, 1, WHITE); box(x + 46, y - 2, 6, 1, WHITE);
+}
+
+/* Four tiers, each wider than the last. Returns the bulb positions. */
+function paintTree(cx, y, h) {
+  const foliage = h - 4, tiers = 4, bulbs = [], maxHalf = R(h * .34);
+  box(cx - 2, y - 5, 5, 5, WOOD_D); box(cx - 2, y - 5, 2, 5, WOOD_L);
+  for (let k = tiers - 1; k >= 0; k--) {
+    const top = R(foliage * [0, .15, .36, .59][k]), end = R(foliage * [.3, .53, .76, 1][k]);
+    const w0 = [0, 2, 3, 4][k], w1 = R(maxHalf * [.4, .6, .8, 1][k]);
+    for (let j = top; j < end; j++) {
+      const p = (j - top) / (end - top - 1), half = R(w0 + (w1 - w0) * p), py = y - h + j;
+      for (let i = -half; i <= half; i++) {
+        /* The bottom edge is cut into small boughs. */
+        if (j === end - 1 && ((i + 60) % 4 === 0)) continue;
+        const side = i / (half + 1);
+        let c = side < -.3 && dither(cx + i, py, (-.3 - side) * 1.8) ? LEAF_L : side > .15 && dither(cx + i, py, (side - .15) * 1.8) ? LEAF_D : LEAF_M;
+        if (j >= end - 2) c = LEAF_D;
+        dot(cx + i, py, c);
+      }
+      /* Snow settles on the outer boughs. */
+      const n = p > .8 ? 3 : p > .45 ? 2 : 1;
+      if (p > .25 && j < end - 1) { box(cx - half, py, n, 1, WHITE); box(cx + half - n + 1, py, n, 1, SNOW_L); }
+    }
+    /* Shade cast by this tier on the one below. */
+    if (k < tiers - 1) for (let i = -w1 + 2; i <= w1 - 2; i++) if (dither(cx + i, y - h + end, .6)) dot(cx + i, y - h + end, LEAF_D);
+    /* Bulbs hang on a shallow curve. */
+    const n = k + 2, reach = w1 - 4;
+    for (let i = 0; i < n; i++) {
+      const u = n === 1 ? 0 : i / (n - 1) * 2 - 1;
+      bulbs.push([cx + R(u * reach) - (u > 0 ? 1 : 0), y - h + end - 5 - R(u * u * 2)]);
+    }
+  }
+  return bulbs;
+}
+const STAR = ['...#...', '...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.'];
+
+/* ---------- Layout ---------- */
+let S = 3, L = null, back = null, title = null;
+
+function plan(vw, vh) {
+  const wide = vw >= vh;
+  S = Math.max(1, wide ? R(vh / 190) : R(vw / (vw < 600 ? 117 : 150)));
+  W = Math.ceil(vw / S); H = Math.ceil(vh / S);
+  const seenW = vw / S, seenH = vh / S, topGap = H - seenH;
+  const tall = seenH / seenW;
+
+  const horizon = H - R(seenH * (tall > 1.9 ? .27 : .24));
+  const treeH = tall > 1.9 ? 58 : wide ? 48 : 52;
+  const treeHalf = R(treeH * .34);
+  const groupW = CABIN_W + treeHalf * 2 - 3;
+  /* Left third on wide screens; close to centre where there is no room to lean. */
+  const group = R(wide ? clamp(seenW * .36, groupW / 2 + 12, seenW / 2) : seenW * .5);
+  const left = group - R(groupW / 2);
+  const mound = (x, c, w, h) => { const u = clamp((x - c) / w, -1, 1); return h * (.5 + .5 * Math.cos(Math.PI * u)); };
+  const G = H - horizon;
+  const field = x => horizon + 5 + R(1.5 * Math.sin(x / 31 + 1));
+  const rise = x => horizon + 13 - R(mound(x, group, groupW * 1.05, 15) + 1.2 * Math.sin(x / 23));
+  const bank = x => H - R(G * .4 + G * .12 * Math.sin(x / (W * .19) + 2.4));
+
+  const cabinX = left, cabinY = rise(left + 27) + 2;
+  const treeX = left + groupW - treeHalf - 1, treeY = rise(treeX) + 5;
+
+  /* Free sky: from the top edge to the star. */
+  const free = treeY - treeH - 6 - topGap;
+  const room = seenW * (wide ? .67 : .88) - 1;
+  let best = null;
+  for (const lines of wide ? [['MAYANK PAL']] : [['MAYANK PAL'], ['MAYANK', 'PAL']]) for (const z of SIZES) {
+    const gap = smallWidth('PORTFOLIO COMING SOON', 2) <= room ? 2 : 1;
+    const sub = smallWidth('PORTFOLIO COMING SOON', gap) <= room ? ['PORTFOLIO COMING SOON'] : ['PORTFOLIO', 'COMING SOON'];
+    const leading = R(z[2] * .24), lead2 = R(z[2] * .42);
+    const height = lines.length * (z[2] + leading) - leading + lead2 + sub.length * 11 - 4;
+    if (Math.max(...lines.map(s => wordWidth(s, z))) > room || height > free - 14) continue;
+    if (!best || z[0] > best.z[0]) best = { lines, z, sub, gap: sub.length > 1 ? 2 : gap, leading, lead2, height };
+    break;
+  }
+  best = best || { lines: ['MAYANK', 'PAL'], z: SIZES[7], sub: ['PORTFOLIO', 'COMING SOON'], gap: 1, leading: 3, lead2: 6, height: 60 };
+  best.y = R(topGap + Math.max(6, (free - best.height) / 2));
+  best.cx = seenW / 2;
+
+  const textEnd = best.y + best.height;
+  const roof = cabinY - 31;
+  const r = wide ? 11 : clamp(F((roof - textEnd) / 5), 6, 10);
+  const moon = wide
+    ? { x: R(seenW * .86), y: R(horizon * .56), r }
+    : { x: R(seenW * .19), y: R((textEnd + roof) / 2 + 1), r };
+  L = { wide, seenW, horizon, field, rise, bank, group, groupW, cabinX, cabinY, treeX, treeY, treeH, moon, text: best, peak: wide ? 50 : 42 };
+}
+
+function paintText() {
+  const t = L.text, center = w => R(t.cx - w / 2);
+  L.quiet = [];
+  let y = t.y;
+  for (const s of t.lines) {
+    const x = center(wordWidth(s, t.z));
+    L.quiet.push({ x, y, w: wordWidth(s, t.z), h: t.z[2] });
+    word(s, x + 1, y + 1, t.z, SKY[0]);
+    word(s, x, y, t.z, WHITE);
+    y += t.z[2] + t.leading;
+  }
+  y += t.lead2 - t.leading;
+  for (const s of t.sub) {
+    const x = center(smallWidth(s, t.gap));
+    L.quiet.push({ x, y, w: smallWidth(s, t.gap), h: 7 });
+    small(s, x + 1, y + 1, t.gap, SKY[0]);
+    small(s, x, y, t.gap, SNOW_L);
+    y += 11;
+  }
+}
+
+function placeStars() {
+  const rand = rng(23), t = L.text, stars = [];
+  const half = Math.max(...t.lines.map(s => wordWidth(s, t.z)), ...t.sub.map(s => smallWidth(s, t.gap))) / 2 + 5;
+  const n = R(W * L.horizon / 430);
+  for (let i = 0; i < n * 3 && stars.length < n; i++) {
+    const x = F(rand() * W), y = F(rand() * (L.horizon - L.peak - 4)), kind = rand();
+    if (Math.abs(x - t.cx) < half && y > t.y - 5 && y < t.y + t.height + 5) continue;
+    if (Math.hypot(x - L.moon.x, y - L.moon.y) < L.moon.r * 2.2) continue;
+    if (stars.some(s => Math.abs(s.x - x) + Math.abs(s.y - y) < 9)) continue;
+    stars.push({ x, y, big: kind > .9, c: kind > .7 ? WHITE : kind > .35 ? SNOW_L : SNOW_M });
+  }
+  return stars;
+}
+
+/* Three snow layers: colour, size, fall speed, sway, share of the flakes. */
+const FLAKES = [
+  { c: SNOW_M, s: 1, v: 5, a: 2, share: .45 },
+  { c: SNOW_L, s: 1, v: 9, a: 4, share: .37 },
+  { c: WHITE, s: 2, v: 14, a: 6, share: .18 }
+];
+function placeSnow() {
+  const rand = rng(77), n = clamp(R(W * H / 420), 60, 160), out = [];
+  FLAKES.forEach((f, depth) => {
+    /* Distant flakes fall behind the hills, so they end at the horizon. */
+    const floor = depth ? H + 2 : L.horizon + 4;
+    for (let i = 0; i < R(n * f.share); i++) out.push({
+      ...f, floor, x: rand() * W, y: rand() * floor, v: f.v * (.85 + rand() * .3), w: .25 + rand() * .3, p: rand() * 6.28
+    });
+  });
+  return out;
+}
+
+const view = $('view'), ctx = view.getContext('2d', { alpha: false });
+
+function build() {
+  const scene = $('scene');
+  plan(scene.clientWidth, scene.clientHeight);
+  view.width = W; view.height = H;
+  view.style.width = W * S + 'px'; view.style.height = H * S + 'px';
+  back = layer(() => {
+    paintSky(L);
+    L.stars = placeStars();
+    for (const s of L.stars) {
+      dot(s.x, s.y, s.c);
+      if (s.big) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(s.x + a, s.y + b, SNOW_D);
+    }
+    paintMoon(L.moon); paintMountains(L); paintForest(L); paintGround(L);
+    pool(L, L.cabinX + 38, L.cabinY + 3, 20, 8, 1.15);
+    pool(L, L.cabinX + 13, L.cabinY + 2, 8, 8, 1.1);
+    paintCabin(L.cabinX, L.cabinY);
+    pool(L, L.treeX, L.treeY + 1, 18, 5, .75);
+    L.bulbs = paintTree(L.treeX, L.treeY, L.treeH);
+    STAR.forEach((row, j) => [...row].forEach((p, i) => p === '#' && dot(L.treeX - 3 + i, L.treeY - L.treeH - 5 + j, GOLD)));
+    dot(L.treeX, L.treeY - L.treeH - 1, WHITE);
+  });
+  title = layer(paintText);
+  L.snow = placeSnow();
+  placeButtons(scene);
+}
+
+/* ---------- One frame. Everything is a pure function of time. ---------- */
+const fill = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(R(x), R(y), w, h); };
+const LIGHTS = [GOLD, RED, AMBER];
+
+function draw(t) {
+  ctx.drawImage(back, 0, 0);
+
+  /* An occasional star dims for a moment. */
+  L.stars.forEach((s, i) => { if (hash(i, F(t / 2.4 + hash(i, 7) * 9)) > .9) fill(s.x, s.y, 1, 1, SNOW_D); });
+
+  /* Chimney smoke: slow round puffs that swell, drift and thin out. */
+  for (let i = 0; i < 7; i++) {
+    const age = (t / 14 + i / 7) % 1, n = age < .15 ? 2 : age < .4 ? 3 : age < .8 ? 4 : 3;
+    const x = R(L.cabinX + 35 + age * age * 12 + 1.4 * Math.sin(age * 8)), y = R(L.cabinY - 41 - age * 26);
+    const c = age < .55 ? SNOW_D : SKY[4];
+    fill(x + (n > 2), y, n > 2 ? n - 2 : n, n, c);
+    if (n > 2) fill(x, y + 1, n, n - 2, c);
+  }
+
+  /* Firelight wavers along the lower panes. */
+  [29, 33, 40, 44].forEach((x, i) => { if (hash(i + 40, F(t / 1.1 + i * .37)) > .55) fill(L.cabinX + x, L.cabinY - 5, 3, 1, AMBER); });
+
+  /* Each bulb keeps its own beat of 0.6 to 2 seconds. */
+  L.bulbs.forEach(([x, y], i) => {
+    const beat = .6 + 1.4 * hash(i, 1), k = F(t / beat + hash(i, 2) * 5);
+    fill(x, y, 2, 2, LIGHTS[(i + F(hash(i, k) * 3)) % 3]);
+  });
+
+  /* Flakes pass behind the lines of type, so no speck ever reads as part of a letter. */
+  for (const f of L.snow) {
+    const y = (f.y + f.v * t) % f.floor;
+    const x = f.x + t * f.v * .16 + f.a * Math.sin(f.w * t + f.p);
+    const px = R((x % W + W) % W), py = R(y - f.s);
+    if (!L.quiet.some(q => px > q.x - 3 && px < q.x + q.w + 2 && py > q.y - 3 && py < q.y + q.h + 2)) fill(px, py, f.s, f.s, f.c);
+  }
+  ctx.drawImage(title, 0, 0);
+}
+
+/* ---------- Buttons ---------- */
+const ICONS = {
+  note: ['....#.....', '....##....', '....###...', '....#.##..', '....#..#..', '....#.....', '.####.....', '#####.....', '.###......'],
+  pause: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##'],
+  play: ['##...', '###..', '####.', '#####', '####.', '###..', '##...']
+};
+/* Music off is the same note with a small cross beside it. */
+ICONS.muted = ICONS.note.map((row, j) => j < 6 ? row : row.slice(0, 7) + ['#.#', '.#.', '#.#'][j - 6]);
+const sound = $('sound'), motion = $('motion');
+let soundOn = false, paused = false, face = 15;
+
+function drawFace(button, icon, colour) {
+  const cv = button.firstElementChild, c = cv.getContext('2d'), art = ICONS[icon];
+  cv.width = cv.height = face;
+  cv.style.width = cv.style.height = face * S + 'px';
+  const x = F((face - art[0].length) / 2), y = F((face - art.length) / 2);
+  c.fillStyle = colour;
+  art.forEach((row, j) => [...row].forEach((p, i) => p === '#' && c.fillRect(x + i, y + j, 1, 1)));
+}
+function refresh() {
+  /* The note glows warm, like the windows, while the tune plays. */
+  drawFace(sound, soundOn ? 'note' : 'muted', soundOn ? GOLD : WHITE);
+  drawFace(motion, paused ? 'play' : 'pause', WHITE);
+  /* Each label names what the button will do next. */
+  sound.setAttribute('aria-label', soundOn ? 'Stop music' : 'Play music');
+  motion.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation');
+}
+function placeButtons(scene) {
+  const bar = $('controls'), inset = getComputedStyle(bar);
+  face = Math.max(11, Math.ceil(44 / S));
+  bar.hidden = false;
+  bar.style.setProperty('--px', S + 'px');
+  bar.style.left = F((scene.clientWidth - parseFloat(inset.paddingRight)) / S - face * 2 - 1) * S + 'px';
+  bar.style.bottom = S + 'px';
+  refresh();
+}
+
+/* ---------- Clock ---------- */
+const query = new URLSearchParams(location.search);
+const frozen = query.has('freeze');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let time = frozen ? Math.max(0, parseFloat(query.get('freeze')) || 0) : 20;
+let raf = 0, last = 0;
+paused = calm.matches || query.get('reduced') === '1';
+
+function tick(now) {
+  raf = requestAnimationFrame(tick);
+  const dt = now - last;
+  if (dt < 32) return;
+  last = now;
+  time += Math.min(dt, 100) / 1000;
+  draw(time);
+}
+function run() {
+  cancelAnimationFrame(raf); raf = 0;
+  if (paused || frozen || document.hidden) return;
+  last = performance.now();
+  raf = requestAnimationFrame(tick);
+}
+function setPaused(on) { paused = on; refresh(); run(); }
+
+/* Start-up comes first: if anything here fails, the plain text takes over. */
+try {
+  build();
+  draw(time);
+  run();
+} catch (e) {
+  $('plain').hidden = false;
+  $('controls').hidden = true;
+}
+
+if (!(window.AudioContext || window.webkitAudioContext)) sound.hidden = true;
+sound.addEventListener('click', () => {
+  if (Music.isPlaying()) Music.stop(); else Music.start();
+  soundOn = Music.isPlaying();
+  refresh();
+});
+motion.addEventListener('click', () => setPaused(!paused));
+document.addEventListener('visibilitychange', run);
+const calmed = e => { if (e.matches) setPaused(true); };
+if (calm.addEventListener) calm.addEventListener('change', calmed); else if (calm.addListener) calm.addListener(calmed);
+
+let pending = 0;
+addEventListener('resize', () => {
+  cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(() => { build(); draw(time); });
+});
+</script>
+</body>
+</html>
